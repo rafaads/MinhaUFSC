@@ -1,0 +1,35 @@
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import type { EncryptedUser } from "@/types/user";
+
+import { getUserByHashedUsername } from "@/database/users/db-user";
+
+export async function GET(request: Request) {
+  try {
+    const cookieStore = await cookies();
+    const userId = cookieStore.get("userId")?.value;
+    const sessionCookie = cookieStore.get("session")?.value;
+
+    if (!userId || !sessionCookie || sessionCookie !== "authenticated") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const hashedUsername = userId;
+
+    const userData = await getUserByHashedUsername(hashedUsername);
+    if (!userData) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      hashedUsername: userData.hashedUsername,
+      hashedPassword: userData.hashedPassword,
+    });
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
+  }
+}
